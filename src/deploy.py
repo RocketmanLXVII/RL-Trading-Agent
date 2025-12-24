@@ -206,14 +206,18 @@ def save_plots(env, logs, df_data, mode):
     # Align Dates
     if len(hist) == len(df_data):
         hist['Date'] = df_data.index
-        # Logs also match step
-        if len(df_logs) == len(df_data):
-             df_logs['Date'] = df_data.index
-             df_logs = df_logs.set_index('Date')
     else:
         hist['Date'] = df_data.index[:len(hist)]
     
     hist = hist.set_index('Date')
+    
+    # Align Logs Date same way
+    if len(df_logs) == len(df_data):
+         df_logs['Date'] = df_data.index
+    else:
+         df_logs['Date'] = df_data.index[:len(df_logs)]
+    
+    df_logs = df_logs.set_index('Date')
     
     # 1. Equity Curve
     plt.figure(figsize=(10, 6))

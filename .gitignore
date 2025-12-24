@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# OS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Project Specific
+logs/
+plots/
+data/
+models/ppo_execution_v1_*.zip
+models/ppo_alpha_v2_*.zip
+# Keep the best model and final verification
+!models/best_risk_aware_agent.zip
+!models/ppo_execution_v1.zip
+
+# Artifacts
+wandb/

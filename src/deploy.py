@@ -190,6 +190,7 @@ def run_strategy(mode="validation"):
 def save_plots(env, logs, df_data, mode):
     try:
         import matplotlib.pyplot as plt
+        import matplotlib.dates as mdates
         import seaborn as sns
         sns.set(style="whitegrid")
     except ImportError:
@@ -199,29 +200,52 @@ def save_plots(env, logs, df_data, mode):
     output_dir = "plots/final"
     os.makedirs(output_dir, exist_ok=True)
     
-    # Recover History & Logs
+    # --- PHASE 1: Data Gathering & Alignment ---
+    
+    # 1. Timestamps (Master Clock)
+    # Ensure DatetimeIndex
+    if not isinstance(df_data.index, pd.DatetimeIndex):
+        timestamps = pd.to_datetime(df_data.index)
+    else:
+        timestamps = df_data.index
+        
+    # 2. Exposure (Executed)
+    # From env history
     hist = pd.DataFrame(env.unwrapped.history)
+    exposure_series = hist['position'] if 'position' in hist.columns else pd.Series([0]*len(hist))
+    
+    # 3. Drift Cap (Safety)
+    # From logs
     df_logs = pd.DataFrame(logs)
-    
-    # Align Dates
-    if len(hist) == len(df_data):
-        hist['Date'] = df_data.index
+    if 'safety_mult' in df_logs.columns:
+        cap_series = df_logs['safety_mult']
     else:
-        hist['Date'] = df_data.index[:len(hist)]
+        cap_series = pd.Series([1.0]*len(logs))
+        
+    # 4. Alignment
+    # Determine common length
+    min_len = min(len(timestamps), len(exposure_series), len(cap_series))
     
-    hist = hist.set_index('Date')
+    # Truncate
+    timestamps = timestamps[:min_len]
+    exposure = exposure_series.iloc[:min_len]
+    cap_data = cap_series.iloc[:min_len]
     
-    # Align Logs Date same way
-    if len(df_logs) == len(df_data):
-         df_logs['Date'] = df_data.index
-    else:
-         df_logs['Date'] = df_data.index[:len(df_logs)]
+    # Create Plotting DataFrame
+    df_plot = pd.DataFrame({
+        'Exposure': exposure.values,
+        'DriftCap': cap_data.values
+    }, index=timestamps)
     
-    df_logs = df_logs.set_index('Date')
+    # --- PHASE 2: Plot Generation ---
     
     # 1. Equity Curve
+    # (Re-using hist logic but aligned)
+    equity = hist['portfolio_value'].iloc[:min_len]
+    equity.index = timestamps
+    
     plt.figure(figsize=(10, 6))
-    plt.plot(hist.index, hist['portfolio_value'], label=f'Portfolio ({mode})', color='#1f77b4')
+    plt.plot(equity.index, equity.values, label=f'Portfolio ({mode})', color='#1f77b4', linewidth=1.5)
     plt.title(f'Equity Curve: {mode.upper()}', fontsize=12, fontweight='bold')
     plt.ylabel('Value ($)')
     plt.legend()
@@ -231,9 +255,12 @@ def save_plots(env, logs, df_data, mode):
     plt.close()
     
     # 2. Drawdown
+    dd = hist['drawdown'].iloc[:min_len] * 100
+    dd.index = timestamps
+    
     plt.figure(figsize=(10, 4))
-    plt.fill_between(hist.index, hist['drawdown'] * 100, 0, color='red', alpha=0.3)
-    plt.plot(hist.index, hist['drawdown'] * 100, color='red', linewidth=1)
+    plt.fill_between(dd.index, dd.values, 0, color='red', alpha=0.3)
+    plt.plot(dd.index, dd.values, color='red', linewidth=1)
     plt.axhline(-10, color='black', linestyle='--', label='Hard Limit (-10%)')
     plt.title(f'Drawdown Profile: {mode.upper()}', fontsize=12)
     plt.ylabel('Drawdown (%)')
@@ -242,36 +269,44 @@ def save_plots(env, logs, df_data, mode):
     plt.savefig(f"{output_dir}/drawdown_{mode}.png", dpi=150)
     plt.close()
     
-    # 3. Exposure vs Time
+    # 3. Exposure vs Time (Step Plot)
     plt.figure(figsize=(10, 4))
-    plt.plot(hist.index, hist['position'], label='Market Exposure', color='green', linewidth=1)
-    if 'safety_mult' in df_logs.columns:
-         plt.plot(df_logs.index, df_logs['safety_mult'], label='Safety Cap', color='orange', linestyle='--', alpha=0.7)
+    
+    # Plot Exposure (Step)
+    plt.step(df_plot.index, df_plot['Exposure'], where='post', 
+             label='Executed Exposure', color='green', linewidth=1.5)
+             
+    # Plot Safety Cap (Step - Dashed)
+    # We plot positive and negative cap
+    plt.step(df_plot.index, df_plot['DriftCap'], where='post', 
+             label='Drift Cap (+)', color='orange', linestyle='--', alpha=0.8)
+    plt.step(df_plot.index, -df_plot['DriftCap'], where='post', 
+             label='Drift Cap (-)', color='orange', linestyle='--', alpha=0.8)
+             
     plt.title(f'Exposure Dynamics: {mode.upper()}', fontsize=12)
     plt.ylabel('Allocation')
     plt.ylim(-1.1, 1.1)
-    plt.legend()
+    plt.legend(loc='upper right')
     plt.tight_layout()
     plt.savefig(f"{output_dir}/exposure_vs_time_{mode}.png", dpi=150)
     plt.close()
     
     # 4. Drift Bucket Distribution
-    if 'safety_mult' in df_logs.columns:
-        green = (df_logs['safety_mult'] == 1.0).sum()
-        yellow = (df_logs['safety_mult'] == 0.5).sum()
-        red = (df_logs['safety_mult'] == 0.0).sum()
-        
-        plt.figure(figsize=(6, 6))
-        plt.pie([green, yellow, red], labels=['Green (Safe)', 'Yellow (Caution)', 'Red (Halt)'], 
-                colors=['#2ca02c', '#ff7f0e', '#d62728'], autopct='%1.1f%%', startangle=140)
-        plt.title(f'Drift Regimes: {mode.upper()}', fontsize=12)
-        plt.tight_layout()
-        plt.savefig(f"{output_dir}/drift_bucket_distribution_{mode}.png", dpi=150)
-        plt.close()
+    green = (cap_data == 1.0).sum()
+    yellow = (cap_data == 0.5).sum()
+    red = (cap_data == 0.0).sum()
+    
+    plt.figure(figsize=(6, 6))
+    plt.pie([green, yellow, red], labels=['Green (Safe)', 'Yellow (Caution)', 'Red (Halt)'], 
+            colors=['#2ca02c', '#ff7f0e', '#d62728'], autopct='%1.1f%%', startangle=140)
+    plt.title(f'Drift Regimes: {mode.upper()}', fontsize=12)
+    plt.tight_layout()
+    plt.savefig(f"{output_dir}/drift_bucket_distribution_{mode}.png", dpi=150)
+    plt.close()
 
     # 5. Turnover Distribution (Post-Crisis Only)
     if mode == 'validation':
-        delta = hist['position'].diff().abs().dropna()
+        delta = df_plot['Exposure'].diff().abs().dropna()
         plt.figure(figsize=(8, 5))
         sns.histplot(delta, bins=30, kde=False, color='purple')
         plt.title('Turnover Size Distribution (validation)', fontsize=12)

@@ -2,6 +2,7 @@
 
 > [!IMPORTANT]
 > These results are **FROZEN** and **REPRODUCIBLE** using `src/deploy.py --mode validation`. No further optimization is permitted.
+> **Note:** Exposure plots have been corrected for timestamp alignment and final execution semantics (v1.0-fix).
 
 ## 1. Primary Validation: Post-Crisis (2018–2023)
 *Market Condition: High Volatility, Crash, Recovery, Inflation.*

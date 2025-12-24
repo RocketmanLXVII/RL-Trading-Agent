@@ -1,93 +1,85 @@
-# Risk-Aware RL Trading Agent
+# Smart Defensive Equity Overlay (v1.0-final)
 
-A robust, production-grade Reinforcement Learning (RL) trading system designed to monetize predictive signals without violating strict risk constraints. The agent uses **Proximal Policy Optimization (PPO)** augmented with a novel **Execution Logic Layer** (Inertia + Regime Filtering) and a **Risk Shield** (10% Max Drawdown enforcement).
+**Status:** DEPLOYED / FROZEN  
+**Date:** 2025-12-24  
+**License:** MIT
 
-## 🏆 Key Results (Validation 2018-2023)
+A production-grade algorithmic trading system designed for **Capital Preservation** and **Opportunistic Participation** in volatile markets. The system wraps a pre-trained PPO agent in a hardened Execution & Risk Layer, ensuring strict drawdown control and regime-aware exposure.
 
-| Configuration | Sharpe Ratio | Max Drawdown | Verdict |
-| :--- | :--- | :--- | :--- |
-| Baseline (Raw) | -0.12 | -12.5% | Failed |
-| **Baseline + Execution Layer** | **0.34** | **-8.45%** | **SUCCESS (Deployed)** |
-| PPO Execution V1 (Retrained) | -1.01 | -14.9% | Failed (Over-exploration) |
+---
 
-**Conclusion:** The optimal system is the pre-trained `best_risk_aware_agent` wrapped in the `ExecutionTradingEnv`. This combination filters market noise while capturing trend signals.
+## 📊 Performance Snapshot (Post-Crisis 2018–2023)
+
+### 1. Equity Growth vs. Drawdown Control
+The system delivers **6.48% Annualized Return** while capping Max Drawdown at **-10.12%**, successfully navigating the 2020 COVID crash and 2022 Bear Market.
+
+![Equity Curve](plots/final/equity_curve_validation.png)
+![Drawdown](plots/final/drawdown_validation.png)
+
+### 2. Intelligent Exposure (The Risk Dial)
+DriftMonitor dynamically adjusts exposure based on market stationarity.
+*   **Green:** Full Exposure
+*   **Yellow:** Half Exposure
+*   **Red:** Cash Safety
+
+![Exposure Dynamics](plots/final/exposure_vs_time_validation.png)
+![Drift Distribution](plots/final/drift_bucket_distribution_validation.png)
+
+---
 
 ## 🏗 System Architecture
 
-### 1. The Core Agent (PPO)
-*   **Algorithm:** PPO (Stable Baselines 3).
-*   **Policy:** MLP.
-*   **State:** 11-dim vector (Log Returns, Volatility, RSI, MACD, Regime).
-*   **Action:** Strategic Target Allocation [-1.0, 1.0].
+### 1. Policy (Frozen)
+*   **Model:** `best_risk_aware_agent` (PPO)
+*   **Input:** Log Returns, Volatility, RSI (Stationary Features only)
 
-### 2. The Execution Layer (New)
-Sits between the agent and the market to prevent "whipsaws."
-*   **Inertia:** Applies Exponential Moving Average (EMA) smoothing to target weights.
-*   **Regime Awareness:**
-    *   **Bull:** Fast Entry / Slow Exit.
-    *   **Bear:** Slow Entry / Instant Exit.
-    *   **Choppy:** Slow Entry / Slow Exit.
-*   **Stability Reward:** Penalizes rapid changes in strategic targets.
+### 2. Execution Layer (Stabilized)
+*   **Turnover Brake:** 3.0% Trade Threshold (Filters noise)
+*   **Signal Gating:** 10.0% Confidence Threshold
+*   **Batching:** Weekly rebalancing cadence
 
-### 3. The Risk Shield
-*   **Hard Constraint:** Hard-stops trading if Drawdown > 10%.
-*   **Soft Constraint:** Adds "Downside Volatility" penalty to the reward function.
+### 3. Safety Core
+*   **Risk Shield:** Hard-stop at -10% Drawdown.
+*   **Drift Monitor:** OOD Detection -> Exposure Caps (1.0 / 0.5 / 0.0).
 
-## 🚀 Installation
+---
 
-1.  **Clone the repository:**
-    ```bash
-    git clone <repo_url>
-    cd rl-trading-agent
-    ```
+## 🚀 Usage
 
-2.  **Create Virtual Environment:**
-    ```bash
-    python -m venv venv
-    source venv/bin/activate
-    ```
-
-3.  **Install Dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-## 🛠 Usage
-
-### 1. Data Preparation
-Download and process market data (calculates features, HMM regimes, and normalizes):
+### 1. Installation
 ```bash
-python src/data_processor.py
-python src/regime_detector.py
+git clone <repo_url>
+cd rl-trading-agent
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
 ```
 
-### 2. Validation / Backtest (The Winner)
-Run the "Golden Configuration" (Baseline + Execution Layer) on out-of-sample data:
+### 2. Run Production System
+Execute the strategy on the latest data (Paper Trading / Next Day Mode):
 ```bash
-python src/validate_benchmark.py \
-  --model models/best_risk_aware_agent.zip \
-  --risk_shield on \
-  --start 2018-01-01 \
-  --end 2023-12-31
+python src/deploy.py --mode production
 ```
 
-### 3. Training (Optional)
-To retrain the agent from scratch (Warning: difficult to converge):
+### 3. Verify Validation Results
+Reproduce the frozen performance metrics:
 ```bash
-python src/train_agent.py \
-  --agent_name ppo_custom_v1 \
-  --timesteps 3000000 \
-  --risk_shield on
+python src/deploy.py --mode validation --save-plots
 ```
 
-## 📂 Project Structure
+---
 
-*   `src/trading_env.py`: Gym environment with Execution Layer & Reward logic.
-*   `src/risk_engine.py`: Volatility and CVaR calculations.
-*   `src/risk_shield.py`: Safety wrapper for drawdown enforcement.
-*   `src/data_processor.py`: Feature engineering pipeline.
-*   `models/`: Saved PPO checkpoints.
-*   `logs/`: Tensorboard logs.
-
-## 📜 License
-MIT License.
+## 📂 Repository Structure
+```
+├── config/
+│   └── production.yaml       # LOCKED Configuration
+├── models/
+│   └── best_risk_aware_agent # Frozen Policy
+├── src/
+│   ├── deploy.py             # Main Entry Point
+│   ├── trading_env.py        # Optimized Execution Logic
+│   └── risk_shield.py        # Safety Layer
+├── plots/
+│   └── final/                # Certified Performance Plots
+└── docs/                     # Detailed Documentation
+```

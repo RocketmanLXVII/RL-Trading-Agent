@@ -1,64 +1,73 @@
-# config.py
+import os
+import yaml
 
 class Config:
-    # --- General ---
-    PROJECT_NAME = "RiskAwareRLTrading"
-    RANDOM_SEED = 42
+    """
+    Production Configuration Loader.
+    """
+    _config = None
     
+    @classmethod
+    def load(cls):
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        config_path = os.path.join(base_dir, 'config', 'production.yaml')
+        
+        if not os.path.exists(config_path):
+            raise FileNotFoundError(f"Production configuration not found at: {config_path}")
+            
+        with open(config_path, 'r') as f:
+            cls._config = yaml.safe_load(f)
+            
+    @classmethod
+    def get(cls, section, key, default=None):
+        if cls._config is None: cls.load()
+        return cls._config.get(section, {}).get(key, default)
+
+    # --- Path Helpers ---
+    @classmethod
+    def DATA_DIR(cls): return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+    @classmethod
+    def MODELS_DIR(cls): return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
+    @classmethod
+    def LOGS_DIR(cls): return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs")
+
+    # --- Policy ---
+    @classmethod
+    def MODEL_PATH(cls): 
+        model_rel = cls.get('policy', 'model_path')
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        return os.path.join(base_dir, model_rel)
+
+    # --- Execution ---
+    @classmethod
+    def TRADE_THRESHOLD(cls): return cls.get('execution', 'trade_threshold', 0.000)
+    @classmethod
+    def SIGNAL_THRESHOLD(cls): return cls.get('execution', 'signal_threshold', 0.000)
+    @classmethod
+    def TRANSACTION_COST_BPS(cls): return cls.get('execution', 'transaction_cost_bps', 0.001)
+    @classmethod
+    def INITIAL_CAPITAL(cls): return cls.get('execution', 'initial_capital', 100000.0)
+
+    # --- Risk ---
+    @classmethod
+    def MAX_DRAWDOWN_LIMIT(cls): return cls.get('risk', 'max_drawdown_limit', 0.10)
+    @classmethod
+    def TARGET_VOLATILITY(cls): return cls.get('risk', 'target_volatility', 0.15)
+    @classmethod
+    def RISK_FREE_RATE(cls): return cls.get('risk', 'risk_free_rate', 0.04)
+    @classmethod
+    def LAMBDA_VOL(cls): return cls.get('risk', 'lambda_vol', 2.0)
+    @classmethod
+    def LAMBDA_DRAWDRAWN(cls): return cls.get('risk', 'lambda_drawdown', 10.0)
+
     # --- Data ---
-    TICKER = "SPY"  # Starting with S&P 500 ETF
-    START_DATE = "2010-01-01"
-    END_DATE = "2023-12-31"
-    INTERVAL = "1d"
-    
-    # --- Trading Environment ---
-    INITIAL_CAPITAL = 100_000.0
-    TRANSACTION_COST_BPS = 10.0  # 10 basis points (0.10%)
-    
-    # --- Risk Constraints ---
-    MAX_DRAWDOWN_LIMIT = 0.10  # 10% (Tightened for Alpha Recovery)
-    TARGET_VOLATILITY = 0.15   # 15% annualized
-    RISK_FREE_RATE = 0.04      # 4% annualized
-
-
-    # --- Data Processing ---
-    TRAIN_SPLIT = 0.6
-    VAL_SPLIT = 0.2
-    TEST_SPLIT = 0.2
-    
-    # --- Walk-Forward Training ---
-    # We will simulate an expanding window.
-    # Initial Train: 2010-2015 (approx 6 years ~ 1500 days)
-    # Test Step: 1 year (252 days)
-    WF_INITIAL_TRAIN_SIZE = 1500
-    WF_TEST_SIZE = 252
-    WF_TIMESTEPS_PER_STEP = 50_000 # Shortened for demo, usually much higher
-    
-    # Feature Engineering
-    RSI_WINDOW = 14
-    MACD_FAST = 12
-    MACD_SLOW = 26
-    MACD_SIGNAL = 9
-    VOLATILITY_WINDOW = 20
-    
-    # --- Market Regime (HMM) ---
-    HMM_N_COMPONENTS = 3  # Bull, Bear, Sideways
-    HMM_COVARIANCE_TYPE = "full"
-    HMM_N_ITER = 100
-    HMM_SEED = 42
-
-    # --- Reward Hyperparameters (Preliminary) ---
-    LAMBDA_VOL = 0.5
-    LAMBDA_DRAWDRAWN = 1.0
-
-    # --- PPO Hyperparameters ---
-    LEARNING_RATE = 3e-4
-    GAMMA = 0.99
-    GAE_LAMBDA = 0.95
-    CLIP_RANGE = 0.2
-    ENTROPY_COEF = 0.01
-
-    # --- Paths ---
-    DATA_DIR = "data"
-    MODELS_DIR = "models"
-    LOGS_DIR = "logs"
+    @classmethod
+    def TRAIN_START(cls): return cls.get('data', 'train_start', '2010-01-01')
+    @classmethod
+    def TRAIN_END(cls): return cls.get('data', 'train_end', '2018-12-31')
+    @classmethod
+    def TEST_START(cls): return cls.get('data', 'test_start', '2019-01-01')
+    @classmethod
+    def TEST_END(cls): return cls.get('data', 'test_end', '2023-12-31')
+    @classmethod
+    def FEATURES(cls): return cls.get('data', 'features', [])

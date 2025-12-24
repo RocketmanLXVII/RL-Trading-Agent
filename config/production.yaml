@@ -1,0 +1,43 @@
+# FINAL DEPLOYMENT CONFIGURATION (LOCKED)
+# Status: DEPLOYED / FROZEN
+# Date: 2025-12-24
+# Version: v1.0-final
+
+policy:
+  model_path: "models/best_risk_aware_agent"
+  type: "PPO"
+
+execution:
+  trade_threshold: 0.03       # 3% Minimum rebalance (Turnover Brake)
+  signal_threshold: 0.10      # 10% Confidence Gating
+  alpha_bull: 0.10            # Inertia for Bull Regime
+  alpha_bear: 0.10            # Inertia for Bear Regime (Panic Damped)
+  alpha_choppy: 0.05          # Inertia for Choppy Regime
+  transaction_cost_bps: 0.001 # 10bps
+  max_leverage: 1.0           # Strict Limit
+
+risk:
+  max_drawdown_limit: 0.10    # 10% Hard Stop
+  target_volatility: 0.15     # 15% Annualized
+  risk_free_rate: 0.04        # 4%
+  lambda_vol: 2.0             # Volatility Penalty Scalar
+  lambda_drawdown: 10.0       # Drawdown Penalty Scalar
+  drift_monitor_enabled: true
+
+data:
+  train_start: "2010-01-01"
+  train_end: "2018-12-31"
+  test_start: "2019-01-01"
+  test_end: "2023-12-31"
+  features:
+    - "log_ret"
+    - "volatility"
+    - "rsi"
+    - "macd"
+    - "macd_signal"
+    - "atr"
+    - "regime"
+
+system:
+  random_seed: 42
+  log_level: "INFO"

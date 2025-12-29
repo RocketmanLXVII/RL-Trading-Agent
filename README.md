@@ -1,11 +1,3 @@
-# Smart Defensive Equity Overlay (v1.0-final)
-
-**Status:** DEPLOYED / FROZEN  
-**Date:** 2025-12-24  
-**License:** MIT
-
-> [!NOTE]
-> This system is production-ready in its current form. The core policy is frozen. No further optimization is ongoing.
 
 ## 1. Overview
 

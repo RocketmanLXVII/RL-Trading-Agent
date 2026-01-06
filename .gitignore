@@ -24,6 +24,7 @@ MANIFEST
 
 # Virtual Environment
 venv/
+.venv/
 env/
 ENV/
 
@@ -37,6 +38,7 @@ ENV/
 # Project Specific
 logs/
 plots/
+!plots/final/
 data/
 models/ppo_execution_v1_*.zip
 models/ppo_alpha_v2_*.zip

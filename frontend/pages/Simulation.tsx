@@ -57,7 +57,8 @@ const Simulation: React.FC = () => {
         if (dateEnd) body.date_end = dateEnd;
       }
 
-      const response = await fetch(`http://localhost:8000${endpoint}`, {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+      const response = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

@@ -40,6 +40,8 @@ logs/
 plots/
 !plots/final/
 data/
+!data/processed_data.csv
+!data/precrisis.csv
 models/ppo_execution_v1_*.zip
 models/ppo_alpha_v2_*.zip
 # Keep the best model and final verification
